@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asset Tracker Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Ambient Glow Orbs untuk Efek Glassmorphism -->
+  <div class="bg-orb orb-gold" aria-hidden="true"></div>
+  <div class="bg-orb orb-slate" aria-hidden="true"></div>
+
+  <!-- Top Navigation & Async Status Indicator -->
+  <header class="navbar glass-surface">
+    <div class="container navbar-content">
+      <div class="brand">
+        <span class="brand-badge">AT</span>
+        <div>
+          <h1 class="brand-title">Asset Tracker Journal</h1>
+          <p class="brand-subtitle">Daftar Asset Management</p>
+        </div>
+      </div>
+
+      <!-- Status Indicator untuk Simulasi Async/Await -->
+      <div id="asyncStatus" class="status-pill status-idle" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="asyncStatusText">Online</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Summary Cards (4 Kolom termasuk Spot Buy) -->
+    <section class="stats-grid" aria-label="Ringkasan Portofolio">
+      <article class="stat-card glass-panel">
+        <span class="stat-label">Total Jurnal Aset</span>
+        <strong id="statTotalEntries" class="stat-value">0</strong>
+      </article>
+      <article class="stat-card glass-panel">
+        <span class="stat-label">Spot Buy</span>
+        <strong id="statSpotCount" class="stat-value text-gold">0</strong>
+      </article>
+      <article class="stat-card glass-panel">
+        <span class="stat-label">Posisi Long</span>
+        <strong id="statLongCount" class="stat-value text-emerald">0</strong>
+      </article>
+      <article class="stat-card glass-panel">
+        <span class="stat-label">Posisi Short</span>
+        <strong id="statShortCount" class="stat-value text-rose">0</strong>
+      </article>
+    </section>
+
+    <!-- Workspace Grid: Form Input (Kiri) & Data Table (Kanan) -->
+    <div class="workspace-grid">
+      <!-- Panel Kiri: Form Tambah & Edit -->
+      <section class="panel glass-panel form-panel">
+        <div class="panel-header">
+          <h2 id="formTitle" class="panel-title">Catat Aset Baru</h2>
+          <span id="formModeBadge" class="mode-badge">CREATE MODE</span>
+        </div>
+
+        <form id="tradeForm" novalidate>
+          <!-- Hidden input untuk menyimpan ID saat mode Edit -->
+          <input type="hidden" id="entryId" name="entryId" />
+
+          <div class="form-group">
+            <label for="assetTicker">Nama / Ticker Aset <span class="required">*</span></label>
+            <input
+              type="text"
+              id="assetTicker"
+              name="assetTicker"
+              placeholder="Contoh: BTC, NVDA, BBCA, Emas"
+              autocomplete="off"
+              required
+            />
+            <small id="errorTicker" class="error-msg" aria-live="polite"></small>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="assetClass">Kategori Aset </label>
+              <select id="assetClass" name="assetClass" required>
+                <option value="">-- Pilih Kategori --</option>
+                <option value="Crypto">Crypto</option>
+                <option value="US Stock">US Stock</option>
+                <option value="IDX Stock">IDX Stock</option>
+                <option value="Commodity / Forex">Commodity / Forex</option>
+              </select>
+              <small id="errorClass" class="error-msg" aria-live="polite"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="positionType">Tipe Transaksi</label>
+              <select id="positionType" name="positionType" required>
+                <option value="SPOT_BUY">SPOT BUY</option>
+                <option value="LONG">LONG</option>
+                <option value="SHORT">SHORT</option>
+              </select>
+              <small id="errorPositionType" class="error-msg" aria-live="polite"></small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="entryPrice">Harga Beli / Entry <span class="required">($)</span></label>
+              <input
+                type="number"
+                id="entryPrice"
+                name="entryPrice"
+                step="any"
+                min="0.0001"
+                placeholder="135.50"
+                required
+              />
+              <small id="errorPrice" class="error-msg" aria-live="polite"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="confidenceScore">Tingkat Keyakinan (%)</label>
+              <input
+                type="number"
+                id="confidenceScore"
+                name="confidenceScore"
+                min="1"
+                max="100"
+                placeholder="85"
+                required
+              />
+              <small id="errorConfidence" class="error-msg" aria-live="polite"></small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="strategyNote">Catatan & Alasan Entry</label>
+            <textarea
+              id="strategyNote"
+              name="strategyNote"
+              rows="3"
+              placeholder="Contoh: Akumulasi spot saat koreksi menyentuh area support mingguan..."
+            ></textarea>
+          </div>
+
+          <!-- Global Alert Banner untuk Validasi/Try...Catch Error -->
+          <div id="formAlert" class="alert-banner hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn btn-primary">
+              Simpan ke Jurnal
+            </button>
+            <button type="button" id="cancelEditBtn" class="btn btn-ghost hidden">
+              Batal Edit
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Panel Kanan: Daftar Jurnal & Filter -->
+      <section class="panel glass-panel table-panel">
+        <div class="panel-header table-toolbar">
+          <div>
+            <h2 class="panel-title">Daftar Jurnal Aset</h2>
+            <p class="panel-subtitle">Riwayat akumulasi spot dan posisi aktif</p>
+          </div>      
+        </div>
+
+        <!-- Loading Overlay saat Async Simulation berjalan -->
+        <div id="tableLoader" class="loader-container hidden">
+          <div class="spinner"></div>
+          <p id="loaderMessage">Memproses request asynchronous...</p>
+        </div>
+
+        <!-- Container Tabel Dinamis -->
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Aset</th>
+                <th>Kategori</th>
+                <th>Tipe</th>
+                <th>Harga Entry</th>
+                <th>Keyakinan</th>
+                <th>Catatan</th>
+                <th class="text-right">Aksi</th>
+              </tr>
+            </thead>
+            <!-- Diisi via DOM Manipulation (createElement & textContent) -->
+            <tbody id="journalTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty State saat array kosong -->
+        <div id="emptyState" class="empty-state">
+          <p class="empty-title">Belum ada jurnal aset tercatat</p>
+          <p class="empty-desc">Tambahkan transaksi Spot Buy, Long, atau Short melalui formulir di samping.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 1. Wadah Toast Notification (Pojok Kanan Bawah) -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 2. Modal Detail Catatan & Tanggal (Native HTML5 Dialog) -->
+  <dialog id="noteModal" class="glass-modal">
+    <div class="modal-header">
+      <div>
+        <h3 id="modalAssetTitle" class="modal-title">Detail Catatan Aset</h3>
+        <span id="modalNoteDate" class="modal-date">Dicatat pada: -</span>
+      </div>
+      <button type="button" id="closeModalBtn" class="btn-close-modal" aria-label="Tutup modal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="modalNoteContent" class="modal-note-text"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="closeModalFooterBtn" class="btn btn-outline">Tutup</button>
+    </div>
+  </dialog>
+
+  <!-- Entry point ES Modules -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
